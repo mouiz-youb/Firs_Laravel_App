@@ -26,7 +26,7 @@ export default function Index({ tasks }: Props) {
     });
 
     // Handle submitting a NEW task (Triggers the store() method in PHP)
-    const handleCreateSubmit = (e: React.FormEvent) => {
+    const handleCreateSubmit = (e: React.ChangeEvent) => {
         e.preventDefault();
         post('/tasks', {
             onSuccess: () => reset(), // Clears the form fields when saved successfully
