@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -7,7 +8,8 @@ import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
-
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+console.log("Google Client ID:", import.meta.env.VITE_GOOGLE_CLIENT_ID);
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
@@ -25,10 +27,12 @@ createInertiaApp({
     strictMode: true,
     withApp(app) {
         return (
+            <GoogleOAuthProvider clientId={googleClientId}>
             <TooltipProvider delayDuration={0}>
                 {app}
                 <Toaster />
             </TooltipProvider>
+            </GoogleOAuthProvider>
         );
     },
     progress: {

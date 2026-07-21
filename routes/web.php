@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 
 Route::inertia('/', 'welcome')->name('home');
 
@@ -19,3 +20,5 @@ Route::get("/hello" , function(){
 });
 Route::resource('tasks', TaskController::class);
 require __DIR__.'/settings.php';
+// Public route for receiving the code from React
+

@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head , router } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -8,12 +8,21 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
+// import { useNavigate } from 'react-router-dom';
+import { GoogleLoginButton } from '../../components/GoogleLoginButton';
 
 type Props = {
     passwordRules: string;
 };
 
 export default function Register({ passwordRules }: Props) {
+    // const navigate = useNavigate();
+
+    // Callback triggered after Laravel successfully issues a token
+    const handleGoogleSuccess = () => {
+        // Use navigate if using React Router, or router.visit('/dashboard') if strictly using Inertia
+        router.visit('/dashboard'); 
+    };
     return (
         <>
             <Head title="Register" />
@@ -100,7 +109,8 @@ export default function Register({ passwordRules }: Props) {
                                 Create account
                             </Button>
                         </div>
-
+                        {/* Google OAuth Login Button */}
+                            <GoogleLoginButton onSuccessRedirect={handleGoogleSuccess} />
                         <div className="text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
                             <TextLink href={login()} tabIndex={6}>
