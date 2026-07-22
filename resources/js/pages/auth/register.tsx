@@ -9,7 +9,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 // import { useNavigate } from 'react-router-dom';
-import { GoogleLoginButton } from '../../components/GoogleLoginButton';
+import  GoogleButton  from '../../components/GoogleLoginButton';
 
 type Props = {
     passwordRules: string;
@@ -110,7 +110,7 @@ export default function Register({ passwordRules }: Props) {
                             </Button>
                         </div>
                         {/* Google OAuth Login Button */}
-                            <GoogleLoginButton onSuccessRedirect={handleGoogleSuccess} />
+                            <GoogleButton  />
                         <div className="text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
                             <TextLink href={login()} tabIndex={6}>

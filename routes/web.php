@@ -22,3 +22,6 @@ Route::resource('tasks', TaskController::class);
 require __DIR__.'/settings.php';
 // Public route for receiving the code from React
 
+// Traditional OAuth flow (server-side)
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirectToGoogle'])->name('google.redirect');
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'handleTraditionalCallback'])->name('google.callback');

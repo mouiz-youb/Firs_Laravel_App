@@ -4,59 +4,56 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
-use GuzzleHttp\Client;
 use Exception;
+use GuzzleHttp\Client;
 
 class GoogleAuthController extends Controller
 {
-    public function handleCallback(Request $request): JsonResponse
+    /**
+     * Redirect user to Google OAuth consent screen
+     */
+    public function redirectToGoogle(): RedirectResponse
     {
-         $httpClient = new Client([
-                'verify' => false, // ⚠️ LOCAL DEVELOPMENT ONLY
-            ]);
-        $request->validate([
-            'code' => 'required|string',
-        ]);
+        return Socialite::driver('google')->redirect();
+    }
 
-        try {
-            // Inject code into $_GET so Socialite can find it
-            $originalGet = $_GET;
-            $_GET['code'] = $request->code;
+    /**
+     * Handle Google callback
+     */
+    public function handleTraditionalCallback(): RedirectResponse
+    {
+        // Create custom HTTP client with SSL disabled for local dev
+           
+        // try {
+            // FIX: "goolgle" -> "google"
+        $googleUser = Socialite::driver('google') ->setHttpClient(new Client(['verify' => false]))->stateless()->user();
 
-            $googleUser = Socialite::driver('google')->stateless()->user();
-
-            $_GET = $originalGet;
-
+            // Find or create user
             $user = User::updateOrCreate(
-                ['email' => $googleUser->getEmail()],
+                ['google_id' => $googleUser->getId()],
                 [
-                    'name'              => $googleUser->getName(),
-                    'google_id'         => $googleUser->getId(),
-                    'avatar'            => $googleUser->getAvatar(),
+                    'name' => $googleUser->getName(),
+                    'email' => $googleUser->getEmail(),
+                    'avatar' => $googleUser->getAvatar(),
+                    'google_token' => $googleUser->token,
+                    'google_refresh_token' => $googleUser->refreshToken,
+                    'provider' => 'google',
                     'email_verified_at' => now(),
-                    'password'          => Hash::make(Str::random(32)),
+                    'password' => Hash::make(Str::random(32)), // Required for database consistency
                 ]
             );
 
-            $token = $user->createToken('auth_token')->plainTextToken;
+            Auth::login($user);
 
-            return response()->json([
-                'status' => 'success',
-                'user'   => $user,
-                'token'  => $token,
-            ], 200);
+            return redirect()->intended('/dashboard');
 
-        } catch (Exception $e) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to authenticate with Google.',
-                'error'   => $e->getMessage(),
-            ], 422);
-        }
+        // } catch (Exception $e) {
+        //     return back()->with('error', 'Google authentication failed: ' . $e->getMessage());
+        // }
     }
 }

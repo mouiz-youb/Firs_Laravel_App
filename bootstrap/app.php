@@ -22,6 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
            'tasks',   // Allows POST /tasks
            'tasks/*', // Allows PUT and DELETE /tasks/{id}
         ]);
+         // IMPORTANT: Exclude API routes from CSRF and Inertia handling
+        $middleware->validateCsrfTokens(except: [
+            'api/*',           // All API routes
+        ]);
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,

@@ -27,12 +27,12 @@ createInertiaApp({
     strictMode: true,
     withApp(app) {
         return (
-            <GoogleOAuthProvider clientId={googleClientId}>
+            // <GoogleOAuthProvider clientId={googleClientId}>
             <TooltipProvider delayDuration={0}>
                 {app}
                 <Toaster />
             </TooltipProvider>
-            </GoogleOAuthProvider>
+            // </GoogleOAuthProvider>
         );
     },
     progress: {
