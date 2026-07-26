@@ -17,4 +17,6 @@ Route::middleware('auth:sanctum')->group(function () {
 // Route::middleware('auth:sanctum')->group(function () {
 //     Route::apiResource('products', ProductController::class);
 // });
+// Product  router need
 Route::apiResource('products', ProductController::class);
+Route::post('products/{product}', [ProductController::class, 'update']);

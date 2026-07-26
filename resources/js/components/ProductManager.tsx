@@ -3,11 +3,9 @@ import axios from 'axios';
 import { Plus, Edit2, Trash2, Search, Package, ImageOff } from 'lucide-react';
 import { Product } from '../types/product';
 import { ProductForm } from './ProductForm';
-import { ImageCarousel } from './ImageCarousel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -37,12 +35,10 @@ export const ProductManager: React.FC = () => {
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
-  // Fetch products
   const fetchProducts = useCallback(async () => {
     setIsFetching(true);
     try {
       const res = await axios.get(API_BASE_URL);
-      // Handle both wrapped and unwrapped responses
       const data = res.data.data ?? res.data;
       setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -57,19 +53,14 @@ export const ProductManager: React.FC = () => {
     fetchProducts();
   }, [fetchProducts]);
 
-  // Save product
   const handleSaveProduct = async (formData: FormData) => {
     setIsLoading(true);
     try {
       if (editingProduct) {
         formData.append('_method', 'PUT');
-        await axios.post(`${API_BASE_URL}/${editingProduct.id}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        await axios.post(`${API_BASE_URL}/${editingProduct.id}`, formData);
       } else {
-        await axios.post(API_BASE_URL, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        await axios.post(API_BASE_URL, formData);
       }
       await fetchProducts();
       setIsModalOpen(false);
@@ -82,7 +73,6 @@ export const ProductManager: React.FC = () => {
     }
   };
 
-  // Delete product
   const handleDeleteProduct = async () => {
     if (!deleteTarget) return;
     try {
@@ -97,8 +87,7 @@ export const ProductManager: React.FC = () => {
 
   const filteredProducts = products.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase()) ||
-    p.description?.toLowerCase().includes(search.toLowerCase()) ||
-    p.sku?.toLowerCase().includes(search.toLowerCase())
+    p.description?.toLowerCase().includes(search.toLowerCase())
   );
 
   const openCreate = () => {
@@ -121,7 +110,7 @@ export const ProductManager: React.FC = () => {
               Product Inventory
             </h1>
             <p className="text-slate-400 text-sm mt-1">
-              Spatie Media Library + Cloudinary Storage
+              Cloudinary Image Upload — Test Mode (No Auth)
             </p>
           </div>
           <Button
@@ -191,24 +180,18 @@ export const ProductManager: React.FC = () => {
                 key={product.id}
                 className="bg-slate-900 border-slate-800 overflow-hidden hover:border-slate-700 transition-all group flex flex-col"
               >
-                {/* Image Section with Carousel */}
+                {/* Image Section */}
                 <div className="h-48 bg-slate-950 relative overflow-hidden border-b border-slate-800">
-                  {product.images.length > 0 ? (
-                    <ImageCarousel
-                      images={product.images}
-                      alt={product.name}
-                      className="h-full"
-                    />
-                  ) : product.thumbnail_url ? (
+                  {product.image_url ? (
                     <img
-                      src={product.thumbnail_url}
+                      src={product.image_url}
                       alt={product.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                   ) : (
                     <div className="flex flex-col items-center justify-center h-full text-slate-600">
                       <ImageOff className="w-8 h-8 mb-2" />
-                      <span className="text-[10px] uppercase tracking-wider">No Media</span>
+                      <span className="text-[10px] uppercase tracking-wider">No Image</span>
                     </div>
                   )}
                 </div>
@@ -227,18 +210,6 @@ export const ProductManager: React.FC = () => {
                   <p className="text-xs text-slate-400 line-clamp-2 mt-1 flex-1">
                     {product.description || 'No description available.'}
                   </p>
-
-                  <div className="flex items-center gap-2 mt-3">
-                    <Badge
-                      variant={product.is_active ? 'default' : 'secondary'}
-                      className="text-[10px]"
-                    >
-                      {product.is_active ? 'Active' : 'Inactive'}
-                    </Badge>
-                    <span className="text-[10px] text-slate-500">
-                      Stock: {product.stock}
-                    </span>
-                  </div>
                 </CardContent>
 
                 {/* Actions */}
@@ -292,7 +263,7 @@ export const ProductManager: React.FC = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Product</AlertDialogTitle>
             <AlertDialogDescription className="text-slate-400">
-              Are you sure you want to delete "{deleteTarget?.name}"? This will also remove all images from Cloudinary. This action cannot be undone.
+              Are you sure you want to delete "{deleteTarget?.name}"? This will also remove the image from Cloudinary. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
