@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
+import  GoogleButton  from '../../components/GoogleLoginButton';
 import { request } from '@/routes/password';
 
 type Props = {
@@ -88,7 +89,8 @@ export default function Login({ status, canResetPassword }: Props) {
                                 Log in
                             </Button>
                         </div>
-
+                            {/* Google OAuth Login Button */}
+                                <GoogleButton  />
                         <div className="text-center text-sm text-muted-foreground">
                             Don't have an account?{' '}
                             <TextLink href={register()} tabIndex={5}>
