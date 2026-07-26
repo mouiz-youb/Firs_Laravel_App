@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\ProductController;
 
 // Public routes
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'handleOneTap']);
@@ -12,3 +13,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [GoogleAuthController::class, 'me']);
     Route::post('/logout', [GoogleAuthController::class, 'logout']);
 });
+
+// Route::middleware('auth:sanctum')->group(function () {
+//     Route::apiResource('products', ProductController::class);
+// });
+Route::apiResource('products', ProductController::class);
