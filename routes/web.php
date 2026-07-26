@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\ProductController;
+
 
 Route::inertia('/', 'welcome')->name('home');
 
@@ -25,3 +27,11 @@ require __DIR__.'/settings.php';
 // Traditional OAuth flow (server-side)
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirectToGoogle'])->name('google.redirect');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'handleTraditionalCallback'])->name('google.callback');
+
+// crud api with file upload <spatie & cloudinary >
+// Browsing to http://localhost:8000/products loads the Inertia Page
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/products', function () {
+        return Inertia::render('Products/Index');
+    })->name('products.index');
+});

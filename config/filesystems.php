@@ -29,7 +29,14 @@ return [
     */
 
     'disks' => [
-
+        // cloudinary 
+        'cloudinary' => [
+        'driver' => 'cloudinary',
+        'key' => env('CLOUDINARY_KEY'),
+        'secret' => env('CLOUDINARY_SECRET'),
+        'cloud' => env('CLOUDINARY_CLOUD_NAME'),
+        'url' => env('CLOUDINARY_URL'),
+    ],
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
@@ -76,5 +83,6 @@ return [
     'links' => [
         public_path('storage') => storage_path('app/public'),
     ],
+    
 
 ];
