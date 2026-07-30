@@ -39,5 +39,6 @@ Route::get('/auth/google/callback', [GoogleAuthController::class, 'handleTraditi
 Route::inertia('/products','Products/Index');
 // public web route structure 
 Route::inertia('/test','Test/Index');
+// Route::inertia('/test','Test/Index');
 // protected web route structure 
 Route::inertia("/comments" , "Comments");
