@@ -30,8 +30,15 @@ Route::get('/auth/google/callback', [GoogleAuthController::class, 'handleTraditi
 
 // crud api with file upload <spatie & cloudinary >
 // Browsing to http://localhost:8000/products loads the Inertia Page
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/products', function () {
-        return Inertia::render('Products/Index');
-    })->name('products.index');
-});
+// Route::middleware(['auth', 'verified'])->group(function () {
+//     Route::get('/products', function () {
+//         return Inertia::render('Products/Index');
+//     })->name('products.index');
+// });
+
+Route::inertia('/products','Products/Index');
+// public web route structure 
+Route::inertia('/test','Test/Index');
+// Route::inertia('/test','Test/Index');
+// protected web route structure 
+Route::inertia("/comments" , "Comments");

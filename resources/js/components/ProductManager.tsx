@@ -1,8 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
-import { Plus, Edit2, Trash2, Image as ImageIcon, Search, Layers } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Package, ImageOff } from 'lucide-react';
 import { Product } from '../types/product';
 import { ProductForm } from './ProductForm';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const API_BASE_URL = '/api/products';
 
@@ -11,29 +31,32 @@ export const ProductManager: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(true);
   const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
-  // Fetch products from API (handles Laravel ProductResource wrapper)
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
+    setIsFetching(true);
     try {
       const res = await axios.get(API_BASE_URL);
-      // ProductResource collection returns array inside 'data'
-      setProducts(res.data.data || res.data);
+      const data = res.data.data ?? res.data;
+      setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to fetch products', err);
+      setProducts([]);
+    } finally {
+      setIsFetching(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchProducts();
-  }, []);
+  }, [fetchProducts]);
 
-  // Save product (handles store and multipart update)
   const handleSaveProduct = async (formData: FormData) => {
     setIsLoading(true);
     try {
       if (editingProduct) {
-        // Laravel spoofing method for multipart PUT requests
         formData.append('_method', 'PUT');
         await axios.post(`${API_BASE_URL}/${editingProduct.id}`, formData);
       } else {
@@ -42,154 +65,220 @@ export const ProductManager: React.FC = () => {
       await fetchProducts();
       setIsModalOpen(false);
       setEditingProduct(null);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error saving product', err);
+      alert(err.response?.data?.message || 'Failed to save product');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleDeleteProduct = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this product?')) return;
+  const handleDeleteProduct = async () => {
+    if (!deleteTarget) return;
     try {
-      await axios.delete(`${API_BASE_URL}/${id}`);
-      setProducts(products.filter((p) => p.id !== id));
+      await axios.delete(`${API_BASE_URL}/${deleteTarget.id}`);
+      setProducts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (err) {
       console.error('Failed to delete product', err);
+      alert('Failed to delete product');
     }
   };
 
   const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
+    p.name.toLowerCase().includes(search.toLowerCase()) ||
+    p.description?.toLowerCase().includes(search.toLowerCase())
   );
 
+  const openCreate = () => {
+    setEditingProduct(null);
+    setIsModalOpen(true);
+  };
+
+  const openEdit = (product: Product) => {
+    setEditingProduct(product);
+    setIsModalOpen(true);
+  };
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-8 font-sans">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 font-sans">
+      <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight">Product Inventory</h1>
+            <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+              Product Inventory
+            </h1>
             <p className="text-slate-400 text-sm mt-1">
-              Spatie Media Library + Cloudinary Storage Management
+              Cloudinary Image Upload — Test Mode (No Auth)
             </p>
           </div>
-          <button
-            onClick={() => {
-              setEditingProduct(null);
-              setIsModalOpen(true);
-            }}
-            className="flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-indigo-600/25"
+          <Button
+            onClick={openCreate}
+            className="bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/25"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add Product</span>
-          </button>
+            <Plus className="w-4 h-4 mr-2" />
+            Add Product
+          </Button>
         </div>
 
         {/* Search Bar */}
-        <div className="flex items-center justify-between bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <div className="relative w-72">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-            />
+        <Card className="bg-slate-900 border-slate-800">
+          <CardContent className="p-4 flex flex-col sm:flex-row items-center gap-4">
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+              <Input
+                type="text"
+                placeholder="Search products..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 bg-slate-950 border-slate-800 text-white placeholder-slate-500 focus:border-indigo-500"
+              />
+            </div>
+            <span className="text-xs text-slate-400 font-medium ml-auto">
+              {filteredProducts.length} of {products.length} items
+            </span>
+          </CardContent>
+        </Card>
+
+        {/* Loading State */}
+        {isFetching && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Card key={i} className="bg-slate-900 border-slate-800 overflow-hidden">
+                <Skeleton className="h-48 w-full" />
+                <CardContent className="p-4 space-y-2">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                </CardContent>
+              </Card>
+            ))}
           </div>
-          <span className="text-xs text-slate-400 font-medium">
-            Total: {filteredProducts.length} items
-          </span>
-        </div>
+        )}
 
-        {/* Product Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProducts.map((product) => {
-            const primaryImage = product.images && product.images.length > 0 ? product.images[0].url : null;
-            
-            return (
-              <div
+        {/* Empty State */}
+        {!isFetching && filteredProducts.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <Package className="h-16 w-16 text-slate-700 mb-4" />
+            <h3 className="text-lg font-semibold text-slate-400">No products found</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              {search ? 'Try a different search term' : 'Get started by adding your first product'}
+            </p>
+            {!search && (
+              <Button onClick={openCreate} className="mt-4 bg-indigo-600 hover:bg-indigo-500">
+                <Plus className="w-4 h-4 mr-2" /> Add Product
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Product Grid */}
+        {!isFetching && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredProducts.map((product) => (
+              <Card
                 key={product.id}
-                className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700 transition-all flex flex-col justify-between group"
+                className="bg-slate-900 border-slate-800 overflow-hidden hover:border-slate-700 transition-all group flex flex-col"
               >
-                <div>
-                  {/* Thumbnail Banner */}
-                  <div className="h-48 bg-slate-950 relative overflow-hidden border-b border-slate-800 flex items-center justify-center">
-                    {primaryImage ? (
-                      <img
-                        src={primaryImage}
-                        alt={product.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center space-y-1 text-slate-600">
-                        <ImageIcon className="w-8 h-8" />
-                        <span className="text-[10px] uppercase tracking-wider">No Media</span>
-                      </div>
-                    )}
-
-                    {/* Image Count Badge */}
-                    {product.images?.length > 1 && (
-                      <div className="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-md text-slate-300 px-2 py-1 rounded-md text-[10px] font-medium flex items-center space-x-1 border border-slate-700">
-                        <Layers className="w-3 h-3" />
-                        <span>+{product.images.length - 1} more</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Details */}
-                  <div className="p-5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-white text-base truncate">{product.name}</h3>
-                      <span className="text-indigo-400 font-bold text-sm">
-                        ${Number(product.price).toFixed(2)}
-                      </span>
+                {/* Image Section */}
+                <div className="h-48 bg-slate-950 relative overflow-hidden border-b border-slate-800">
+                  {product.image_url ? (
+                    <img
+                      src={product.image_url}
+                      alt={product.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-slate-600">
+                      <ImageOff className="w-8 h-8 mb-2" />
+                      <span className="text-[10px] uppercase tracking-wider">No Image</span>
                     </div>
-                    <p className="text-xs text-slate-400 line-clamp-2">
-                      {product.description || 'No description available.'}
-                    </p>
-                  </div>
+                  )}
                 </div>
 
-                {/* Card Actions */}
-                <div className="p-4 border-t border-slate-800/60 bg-slate-900/40 flex items-center justify-end space-x-2">
-                  <button
-                    onClick={() => {
-                      setEditingProduct(product);
-                      setIsModalOpen(true);
-                    }}
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+                {/* Details */}
+                <CardContent className="p-4 flex-1 flex flex-col">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-semibold text-white text-sm truncate flex-1" title={product.name}>
+                      {product.name}
+                    </h3>
+                    <span className="text-indigo-400 font-bold text-sm shrink-0">
+                      ${product.price.toFixed(2)}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-slate-400 line-clamp-2 mt-1 flex-1">
+                    {product.description || 'No description available.'}
+                  </p>
+                </CardContent>
+
+                {/* Actions */}
+                <div className="px-4 pb-4 flex items-center justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => openEdit(product)}
+                    className="text-slate-400 hover:text-white hover:bg-slate-800 h-8 w-8 p-0"
                   >
                     <Edit2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteProduct(product.id)}
-                    className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDeleteTarget(product)}
+                    className="text-slate-400 hover:text-red-400 hover:bg-red-500/10 h-8 w-8 p-0"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </Button>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Form Modal */}
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <ProductForm
-              initialData={editingProduct}
-              onSubmit={handleSaveProduct}
-              onCancel={() => {
-                setIsModalOpen(false);
-                setEditingProduct(null);
-              }}
-              isLoading={isLoading}
-            />
+              </Card>
+            ))}
           </div>
         )}
       </div>
+
+      {/* Create/Edit Modal */}
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="max-w-2xl bg-slate-900 border-slate-800 text-white max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">
+              {editingProduct ? 'Edit Product' : 'Create New Product'}
+            </DialogTitle>
+          </DialogHeader>
+          <ProductForm
+            initialData={editingProduct}
+            onSubmit={handleSaveProduct}
+            onCancel={() => {
+              setIsModalOpen(false);
+              setEditingProduct(null);
+            }}
+            isLoading={isLoading}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
+        <AlertDialogContent className="bg-slate-900 border-slate-800 text-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Product</AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-400">
+              Are you sure you want to delete "{deleteTarget?.name}"? This will also remove the image from Cloudinary. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-slate-800 text-white border-slate-700 hover:bg-slate-700">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteProduct}
+              className="bg-red-600 hover:bg-red-500 text-white"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

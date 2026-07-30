@@ -2,25 +2,22 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
-class Product extends Model implements HasMedia
+use Illuminate\Database\Eloquent\Model;
+
+class Product extends Model
 {
-    use HasFactory, InteractsWithMedia;
+    use HasFactory;
 
     protected $fillable = [
         'name',
         'description',
         'price',
+        'image_url',
+        'image_public_id',
     ];
-    /**
-     * Register media collections for Spatie
-     */
-    public function registerMediaCollections(): void
-    {
-        $this->addMediaCollection('images')
-             ->useDisk('cloudinary');
-    }
+
+    protected $casts = [
+        'price' => 'decimal:2',
+    ];
 }
